@@ -1,5 +1,5 @@
 # 🛡️ RAPORT BEZPIECZEŃSTWA SIECI DOMOWEJ  
-**Audytor:** Adrian J.  
+**Audytor:** Sentio (salmontts) — Adrian Jędrocha  
 **Data:** 2025-07-06  
 **Sieć:** 192.168.1.0/24  
 **System audytowy:** Parrot OS  
@@ -125,7 +125,7 @@
 
 ## 🧠 SYGNATURA
 
-> Adrian J.  
-> Cybersec | Reverse | Offensive Recon   
-> `#audit #security #network #homeLAN #parrotOS #ALEX`
+> Sentio (`salmontts`) — Adrian Jędrocha
+> Cybersecurity · Network Audit · Defensive Recon
+> `#audit #security #network #homeLAN #parrotOS`
 
