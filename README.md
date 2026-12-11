@@ -1,73 +1,63 @@
-# 🛡️ Home Network Security Audit Lab
+# Home Network Security Audit Lab
 
-![status](https://img.shields.io/badge/status-active-green)
-👤 Autor: Sentio (`salmontts`) — Adrian Jędrocha
-🗓️ Start: 2025-07-06
-🎯 Cel: Praktyczny trening z bezpieczeństwa sieci i IoT we własnym środowisku domowym
+Dokumentacja obronnych audytów bezpieczeństwa przeprowadzonych we własnej sieci lokalnej (`192.168.1.0/24`) z poziomu systemu Parrot OS. Celem projektu jest inwentaryzacja powierzchni ataku urządzeń domowych oraz IoT, weryfikacja ekspozycji usług i eliminacja podatności przed ich wykorzystaniem z zewnątrz.
 
----
-
-## 📌 Opis
-
-Repozytorium dokumentuje **realne audyty bezpieczeństwa** przeprowadzone we
-własnej sieci domowej (`192.168.1.0/24`) przy użyciu **Parrot OS** i narzędzi
-klasy pentesterskiej.
-
-Celem jest **wykrywanie podatności, identyfikacja zagrożeń i nauka
-dokumentowania** — czyli rozpoznanie własnej powierzchni ataku, żeby ją
-**zabezpieczyć**. To audyt obronny: skanuję własną sieć tak, jak zrobiłby to
-atakujący, po to, by znaleźć i załatać słabe punkty zanim zrobi to ktoś inny.
+> ⚠️ **Uwaga:** Wszystkie skany i testy przeprowadzono wyłącznie we własnej, odizolowanej infrastrukturze prywatnej.
 
 ---
 
-## 🧪 Użyte narzędzia i techniki
+## Zakres i narzędzia
 
-- `nmap`, `masscan` — skanowanie portów, fingerprinting usług
-- `nmap --script vuln` — skan podatności (NSE)
-- `netcat`, `curl`, `whois`, `tshark`, `arp-scan` — analiza ruchu i hostów
-- Ręczna analiza konfiguracji sieci i identyfikacja urządzeń IoT / kamer
-- Analiza potencjalnych CVE (np. Ghostcat/AJP13, Slowloris)
+Audyt łączy automatyczny rekonesans skryptem powłoki z ręczną weryfikacją usług sieciowych:
 
----
-
-## 🔍 Przykładowe wyniki
-
-- 📡 Router z otwartym portem zarządzania bez uwierzytelnienia (HTTP/80)
-- 🧱 Host z otwartym `ajp13` — potencjalna podatność **Ghostcat** (CVE-2020-1938)
-- 🔒 Brak segmentacji sieci — wszystkie urządzenia w jednej podsieci
-- 📷 Kamera IP (chiński producent) bez jawnych portów — możliwy ukryty kanał
-- 📟 Nierozpoznane urządzenia z portem 6667 — wymagają dalszej analizy ruchu
-
-> Pełny raport per-host: [`audits/audit_domowy_adrianj_2025/raport.md`](./audits/audit_domowy_adrianj_2025/raport.md)
+* **Odkrywanie hostów i portów:** `arp-scan`, `nmap`, `masscan` (pełny zakres TCP oraz fingerprinting wersji usług).
+* **Weryfikacja podatności:** skrypty NSE (`nmap --script vuln`) oraz ręczna analiza odpowiedzi serwisów (`curl`, `netcat`, `tshark`, `whois`).
+* **Automatyzacja (`audit_domowy.sh`):** potok wykonujący kolejno wykrycie aktywnych adresów w podsieci, skanowanie portów, klasyfikację ról urządzeń i zbieranie wyników pod raport per-host.
 
 ---
 
-## 🧠 Co to demonstruje
+## Zidentyfikowane wektory i anomalie
 
-✅ Rozumienie działania sieci i protokołów
-✅ Wykrywanie realnych podatności i ich kontekstu (CVE)
-✅ Dokumentowanie i raportowanie wyników per-host z rekomendacjami
-✅ Własny skrypt automatyzujący proces audytu
-✅ **Podejście obronne — mapuję własną powierzchnię ataku, żeby ją zabezpieczyć**
+Przegląd podsieci ujawnił pięć głównych problemów konfiguracyjnych i architektonicznych:
 
----
+* **Brak uwierzytelnienia na interfejsie zarządzania:** panel administracyjny routera wystawiony w sieci lokalnej na porcie `80/TCP` (HTTP) bez wymogu autoryzacji.
+* **Ekspozycja protokołu AJP13:** aktywny serwis `ajp13` wymagający weryfikacji i utwardzenia pod kątem podatności **Ghostcat** (`CVE-2020-1938`).
+* **Płaska topologia sieci:** brak segmentacji VLAN — urządzenia IoT i kamery pracujące w tej samej domenie rozgłoszeniowej co stacje robocze.
+* **Nieprzejrzysta komunikacja IoT:** kamera IP bez otwartych portów nasłuchujących w LAN, wskazująca na zestawianie tuneli wychodzących (P2P / chmura producenta).
+* **Niezidentyfikowane usługi wysokich portów:** hosty z otwartym portem `6667/TCP` skierowane do dalszej analizy ruchu pakietowego w `tshark`.
 
-## 📎 Zawartość
-
-- 📜 **Logi Nmapa** — pełne dane portów i fingerprintu (per-host)
-- 🧾 **Raport** — dokumentacja audytu z rekomendacjami
-- 🧰 **Skrypt audytowy** — automatyzacja (discovery → scan → klasyfikacja → vuln)
+Pełny raport z podziałem na hosty i rekomendacjami: [`audits/audit_domowy_adrianj_2025/raport.md`](audits/audit_domowy_adrianj_2025/raport.md).
 
 ---
 
-## 🏁 Plany rozwoju
+## Struktura repozytorium
 
-- [ ] Integracja z `Shodan` / `Censys` (pasywny recon własnej infrastruktury)
-- [ ] Własny honeypot do obserwacji ruchu
-- [ ] Eksport wyników do formatu pod dalszą analizę (CSV/JSON)
-- [ ] Powtarzalny baseline + diff między audytami (wykrywanie zmian w sieci)
+```text
+network-security-lab/
+├── tools/
+│   └── audit_domowy/
+│       ├── audit_domowy.sh              # Skrypt automatyzujący rekonesans i skan podatności
+│       └── README.md                    # Opis uruchomienia skryptu
+├── audits/
+│   └── audit_domowy_adrianj_2025/
+│       ├── raport.md                    # Raport końcowy per-host z rekomendacjami
+│       ├── nmap_fullscan                # Surowy zrzut pełnego skanu portów i usług
+│       ├── vuln_192.168.1.1.txt         # Wyniki skryptów NSE (--script vuln) dla bramy
+│       └── audit_domowy_adrianj_2025.txt
+└── LICENSE
+```
 
 ---
 
-> **Uwaga:** Wszystko testowane wyłącznie na własnej, prywatnej infrastrukturze.
-> Projekt edukacyjny i obronny.
+## Roadmapa
+
+- [x] Skrypt automatyzujący discovery, skan portów i skan NSE w podsieci LAN
+- [x] Pełny audyt bazowy sieci domowej z raportem i planem utwardzenia
+- [ ] Powtarzalny baseline z automatycznym diffem wykrywającym nowe hosty i otwarte porty
+- [ ] Eksport wyników skanowania do strukturalnego formatu JSON / CSV
+- [ ] Wydzielony honeypot w segmencie IoT do obserwacji ruchu bocznego
+- [ ] Korelacja ekspozycji zewnętrznej z bazami `Shodan` / `Censys`
+
+## Licencja
+
+[MIT](LICENSE)
